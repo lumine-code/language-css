@@ -109,7 +109,7 @@ describe("WASM Tree-sitter CSS grammar", () => {
       } else {
         t.mock.method(node, "descendantsOfType");
         assert.equal(point.content(node), null);
-        assert.ok(!(node.descendantsOfType.mock.callCount() > 0));
+        assert.equal(node.descendantsOfType.mock.callCount(), 0);
       }
     }
   });
