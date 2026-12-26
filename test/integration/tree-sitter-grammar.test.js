@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 describe("WASM Tree-sitter CSS grammar", () => {
@@ -31,8 +33,16 @@ describe("WASM Tree-sitter CSS grammar", () => {
     mode.getAllInjectionLayers().filter((layer) => layer.grammar.scopeName === "text.hyperlink");
 
   it("passes grammar tests", async () => {
-    await runGrammarTests(path.join(__dirname, "fixtures", "sample.css"), /\/\*/, /\*\//);
-    await runGrammarTests(path.join(__dirname, "fixtures", "ends-in-tag-name.css"), /\/\*/, /\*\//);
+    await runGrammarTests(
+      path.join(__dirname, "../../spec/fixtures", "sample.css"),
+      /\/\*/,
+      /\*\//,
+    );
+    await runGrammarTests(
+      path.join(__dirname, "../../spec/fixtures", "ends-in-tag-name.css"),
+      /\/\*/,
+      /\*\//,
+    );
   });
 
   it("keeps argument, var, URL, and incomplete-value scopes with context-aware queries", async () => {
@@ -48,12 +58,12 @@ describe("WASM Tree-sitter CSS grammar", () => {
       return editor.scopeDescriptorForBufferPosition(point).getScopesArray();
     };
 
-    expect(scopesAt("var(", 3)).toContain(
-      "punctuation.definition.arguments.begin.bracket.round.css",
+    assert.ok(
+      scopesAt("var(", 3).includes("punctuation.definition.arguments.begin.bracket.round.css"),
     );
-    expect(scopesAt("--accent")).toContain("variable.css");
-    expect(scopesAt("asset.png")).toContain("string.unquoted.css");
-    expect(scopesAt("!i")).toContain("meta.property-value.css");
+    assert.ok(scopesAt("--accent").includes("variable.css"));
+    assert.ok(scopesAt("asset.png").includes("string.unquoted.css"));
+    assert.ok(scopesAt("!i").includes("meta.property-value.css"));
   });
 
   it("uses actual function-name nodes for unquoted URLs, comments and incomplete calls", async () => {
@@ -70,31 +80,36 @@ describe("WASM Tree-sitter CSS grammar", () => {
     ]) {
       const mode = await setText(text);
       const calls = mode.tree.rootNode.descendantsOfType("call_expression");
-      expect(calls.length).withContext(text).toBe(1);
-      expect(calls[0].firstNamedChild.type).toBe("function_name");
-      expect(point.content(calls[0]).map((node) => node.text))
-        .withContext(text)
-        .toEqual([url]);
+      assert.equal(calls.length, 1, text);
+      assert.equal(calls[0].firstNamedChild.type, "function_name");
+      assert.deepEqual(
+        point.content(calls[0]).map((node) => node.text),
+        [url],
+        text,
+      );
     }
     const mode = await setText(`a { background: !url(${url}); }`);
-    expect(mode.tree.rootNode.hasError).toBe(true);
-    expect(mode.tree.rootNode.descendantsOfType("call_expression")).toEqual([]);
+    assert.equal(mode.tree.rootNode.hasError, true);
+    assert.deepEqual(mode.tree.rootNode.descendantsOfType("call_expression"), []);
     for (const error of mode.tree.rootNode.descendantsOfType("ERROR"))
-      expect(point.content(error)).toBeNull();
+      assert.equal(point.content(error), null);
   });
 
-  it("rejects non-URL functions locally and leaves a nested URL to its own call", async () => {
+  it("rejects non-URL functions locally and leaves a nested URL to its own call", async (t) => {
     const mode = await setText(
       "a { color: rgb(1,2,3); width: calc(var(--x)); background: calc(url(https://example.com/a)); }",
     );
     const point = callInjection();
     for (const node of mode.tree.rootNode.descendantsOfType("call_expression")) {
       if (node.firstNamedChild.text === "url") {
-        expect(point.content(node).map((value) => value.text)).toEqual(["https://example.com/a"]);
+        assert.deepEqual(
+          point.content(node).map((value) => value.text),
+          ["https://example.com/a"],
+        );
       } else {
-        spyOn(node, "descendantsOfType").and.callThrough();
-        expect(point.content(node)).toBeNull();
-        expect(node.descendantsOfType).not.toHaveBeenCalled();
+        t.mock.method(node, "descendantsOfType");
+        assert.equal(point.content(node), null);
+        assert.ok(!(node.descendantsOfType.mock.callCount() > 0));
       }
     }
   });
@@ -104,11 +119,14 @@ describe("WASM Tree-sitter CSS grammar", () => {
     const text =
       "@import url(https://example.com/style.css);\na { background: URL(https://example.com/image.png); }";
     const mode = await setText(text);
-    expect(hyperlinkLayers(mode).length).toBe(2);
+    assert.equal(hyperlinkLayers(mode).length, 2);
     for (const url of ["https://example.com/style.css", "https://example.com/image.png"]) {
       const position = editor.getBuffer().positionForCharacterIndex(text.indexOf(url));
-      expect(editor.scopeDescriptorForBufferPosition(position).getScopesArray()).toContain(
-        "markup.underline.link.hyperlink",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition(position)
+          .getScopesArray()
+          .includes("markup.underline.link.hyperlink"),
       );
     }
   });
@@ -120,17 +138,21 @@ describe("WASM Tree-sitter CSS grammar", () => {
     );
     const point = callInjection();
     const calls = mode.tree.rootNode.descendantsOfType("call_expression");
-    expect(point.content(calls[0])).toEqual([]);
-    expect(point.content(calls[1])).toBeNull();
-    expect(hyperlinkLayers(mode).length).toBe(3);
-    expect(
+    assert.deepEqual(point.content(calls[0]), []);
+    assert.equal(point.content(calls[1]), null);
+    assert.equal(hyperlinkLayers(mode).length, 3);
+    assert.equal(
       hyperlinkLayers(mode).filter((layer) => layer.injectionPoint.type === "call_expression")
         .length,
-    ).toBe(1);
+      1,
+    );
     for (const url of ["https://example.com/quoted.png", "https://example.com/comment"]) {
       const position = editor.getBuffer().positionForCharacterIndex(editor.getText().indexOf(url));
-      expect(editor.scopeDescriptorForBufferPosition(position).getScopesArray()).toContain(
-        "markup.underline.link.hyperlink",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition(position)
+          .getScopesArray()
+          .includes("markup.underline.link.hyperlink"),
       );
     }
   });
@@ -138,7 +160,7 @@ describe("WASM Tree-sitter CSS grammar", () => {
   it("updates URL layers and link scopes when the function name changes", async () => {
     await lumine.packages.activatePackage("language-hyperlink");
     const mode = await setText("a { background: var(https://example.com/image.png); }");
-    expect(hyperlinkLayers(mode).length).toBe(0);
+    assert.equal(hyperlinkLayers(mode).length, 0);
     const buffer = editor.getBuffer();
     const index = editor.getText().indexOf("var(");
     buffer.setTextInRange(
@@ -146,19 +168,25 @@ describe("WASM Tree-sitter CSS grammar", () => {
       "url",
     );
     await mode.atTransactionEnd();
-    expect(hyperlinkLayers(mode).length).toBe(1);
+    assert.equal(hyperlinkLayers(mode).length, 1);
     const position = buffer.positionForCharacterIndex(editor.getText().indexOf("https://"));
-    expect(editor.scopeDescriptorForBufferPosition(position).getScopesArray()).toContain(
-      "markup.underline.link.hyperlink",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition(position)
+        .getScopesArray()
+        .includes("markup.underline.link.hyperlink"),
     );
     buffer.setTextInRange(
       [buffer.positionForCharacterIndex(index), buffer.positionForCharacterIndex(index + 3)],
       "var",
     );
     await mode.atTransactionEnd();
-    expect(hyperlinkLayers(mode).length).toBe(0);
-    expect(editor.scopeDescriptorForBufferPosition(position).getScopesArray()).not.toContain(
-      "markup.underline.link.hyperlink",
+    assert.equal(hyperlinkLayers(mode).length, 0);
+    assert.ok(
+      !editor
+        .scopeDescriptorForBufferPosition(position)
+        .getScopesArray()
+        .includes("markup.underline.link.hyperlink"),
     );
   });
 });

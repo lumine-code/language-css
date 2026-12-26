@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const HIGHLIGHTS_PATH = path.join(__dirname, "..", "grammars", "css-highlights.scm");
+const HIGHLIGHTS_PATH = path.join(__dirname, "../..", "grammars", "css-highlights.scm");
 
 describe("CSS Tree-sitter highlights", () => {
   let editor;
@@ -27,7 +29,7 @@ describe("CSS Tree-sitter highlights", () => {
     for (let count = 0; count <= occurrence; count++) {
       index = text.indexOf(needle, index + 1);
     }
-    expect(index).not.toBe(-1);
+    assert.notEqual(index, -1);
     return index;
   }
 
@@ -51,7 +53,7 @@ describe("CSS Tree-sitter highlights", () => {
     if (!options) return raw;
     // Range execution must stay bounded; apply the public resolver's scope
     // predicates to the same capture candidates before counting rendered scopes.
-    expect(raw.length).toBeLessThanOrEqual(80);
+    assert.ok(raw.length <= 80);
     const candidates = new Set(raw.map(({ patternIndex, node }) => `${patternIndex}/${node.id}`));
     const queryCaptures = (await editor.getGrammar().getQuery("highlightsQuery")).captures(
       editor.languageMode.tree.rootNode,
@@ -77,26 +79,28 @@ describe("CSS Tree-sitter highlights", () => {
       ].join("\r\n"),
     );
 
-    expect(scopesIn("article")).toContain("entity.name.tag.css");
-    expect(scopesIn("after")).toContain("entity.other.attribute-name.pseudo-element.css");
-    expect(scopesIn("after")).not.toContain("entity.name.tag.css");
-    expect(scopesIn("--accent", 0, 0)).toContain("variable.other.assignment.css");
-    expect(scopesIn("var")).toContain("support.function.var.css");
-    expect(scopesIn("--accent", 0, 1)).toContain("variable.css");
-    expect(scopesIn("red", 0, 0)).toContain("variable.css");
-    expect(scopesIn("block")).not.toContain("variable.css");
-    expect(scopesIn("assets/image.png")).toContain("string.unquoted.css");
-    expect(scopesIn("url(", 3)).toContain(
-      "punctuation.definition.arguments.begin.bracket.round.css",
+    assert.ok(scopesIn("article").includes("entity.name.tag.css"));
+    assert.ok(scopesIn("after").includes("entity.other.attribute-name.pseudo-element.css"));
+    assert.ok(!scopesIn("after").includes("entity.name.tag.css"));
+    assert.ok(scopesIn("--accent", 0, 0).includes("variable.other.assignment.css"));
+    assert.ok(scopesIn("var").includes("support.function.var.css"));
+    assert.ok(scopesIn("--accent", 0, 1).includes("variable.css"));
+    assert.ok(scopesIn("red", 0, 0).includes("variable.css"));
+    assert.ok(!scopesIn("block").includes("variable.css"));
+    assert.ok(scopesIn("assets/image.png").includes("string.unquoted.css"));
+    assert.ok(
+      scopesIn("url(", 3).includes("punctuation.definition.arguments.begin.bracket.round.css"),
     );
-    expect(scopesIn("assets/image.png)", "assets/image.png".length)).toContain(
-      "punctuation.definition.arguments.end.bracket.round.css",
+    assert.ok(
+      scopesIn("assets/image.png)", "assets/image.png".length).includes(
+        "punctuation.definition.arguments.end.bracket.round.css",
+      ),
     );
-    expect(scopesIn('"value"')).toContain("punctuation.definition.string.begin.css");
-    expect(scopesIn('"value"', '"value"'.length - 1)).toContain(
-      "punctuation.definition.string.end.css",
+    assert.ok(scopesIn('"value"').includes("punctuation.definition.string.begin.css"));
+    assert.ok(
+      scopesIn('"value"', '"value"'.length - 1).includes("punctuation.definition.string.end.css"),
     );
-    expect(scopesIn("!i")).toContain("meta.property-value.css");
+    assert.ok(scopesIn("!i").includes("meta.property-value.css"));
   });
 
   it("returns local argument and value captures when calls start before the viewport", async () => {
@@ -121,19 +125,21 @@ describe("CSS Tree-sitter highlights", () => {
         "punctuation.definition.arguments.end.bracket.round.css",
       ].includes(capture.name),
     );
-    expect(
+    assert.equal(
       variableCaptures.every(
         (capture) => capture.node.startPosition.row >= 2 && capture.node.startPosition.row < 5,
       ),
-    ).toBe(true);
-    expect(variableCaptures.filter((capture) => capture.name === "variable.css").length).toBe(2);
-    expect(
+      true,
+    );
+    assert.equal(variableCaptures.filter((capture) => capture.name === "variable.css").length, 2);
+    assert.equal(
       variableCaptures.some(
         (capture) =>
           capture.name === "punctuation.definition.arguments.end.bracket.round.css" &&
           capture.node.startPosition.row === 4,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const urlCaptures = (await rawCaptures(6, 8)).filter((capture) =>
       [
@@ -142,23 +148,26 @@ describe("CSS Tree-sitter highlights", () => {
         "punctuation.definition.arguments.end.bracket.round.css",
       ].includes(capture.name),
     );
-    expect(
+    assert.equal(
       urlCaptures.every(
         (capture) => capture.node.startPosition.row >= 6 && capture.node.startPosition.row < 8,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       urlCaptures.some(
         (capture) => capture.name === "string.unquoted.css" && capture.node.startPosition.row === 6,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       urlCaptures.some(
         (capture) =>
           capture.name === "punctuation.definition.arguments.end.bracket.round.css" &&
           capture.node.startPosition.row === 7,
       ),
-    ).toBe(true);
+      true,
+    );
   });
 
   it("keeps tile captures bounded and local inside a large arguments parent", async () => {
@@ -169,10 +178,13 @@ describe("CSS Tree-sitter highlights", () => {
 
     const captures = await rawCaptures(3000, 3006);
     const localCaptures = captures.filter((capture) => capture.node.startPosition.row >= 3000);
-    expect(captures.length).toBeLessThanOrEqual(24);
+    assert.ok(captures.length <= 24);
     // Raw query captures include both value classifications before scope predicates run.
-    expect(localCaptures.length).toBe(18);
-    expect(localCaptures.every((capture) => capture.node.startPosition.row < 3006)).toBe(true);
+    assert.equal(localCaptures.length, 18);
+    assert.equal(
+      localCaptures.every((capture) => capture.node.startPosition.row < 3006),
+      true,
+    );
   });
 
   it("keeps rule-set block punctuation leaf-rooted inside a large block", async () => {
@@ -181,32 +193,41 @@ describe("CSS Tree-sitter highlights", () => {
     lines.push("}");
     await setUp(lines.join("\r\n"));
 
-    expect(
-      editor.scopeDescriptorForBufferPosition([0, lines[0].indexOf("{")]).getScopesArray(),
-    ).toContain("punctuation.section.property-list.begin.bracket.curly.css");
-    expect(editor.scopeDescriptorForBufferPosition([6001, 0]).getScopesArray()).toContain(
-      "punctuation.section.property-list.end.bracket.curly.css",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, lines[0].indexOf("{")])
+        .getScopesArray()
+        .includes("punctuation.section.property-list.begin.bracket.curly.css"),
+    );
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([6001, 0])
+        .getScopesArray()
+        .includes("punctuation.section.property-list.end.bracket.curly.css"),
     );
 
     const captures = await rawCaptures(3000, 3006);
     const localCaptures = captures.filter((capture) => capture.node.startPosition.row >= 3000);
-    expect(captures.length).toBeLessThanOrEqual(80);
-    expect(localCaptures.length).toBeGreaterThan(0);
-    expect(localCaptures.every((capture) => capture.node.startPosition.row < 3006)).toBe(true);
+    assert.ok(captures.length <= 80);
+    assert.ok(localCaptures.length > 0);
+    assert.equal(
+      localCaptures.every((capture) => capture.node.startPosition.row < 3006),
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(query).toContain('(#is? test.typeAt "parent.parent rule_set")');
-    expect(query).not.toMatch(/\(rule_set\s+\(block\s+"[{}]"/);
+    assert.ok(query.includes('(#is? test.typeAt "parent.parent rule_set")'));
+    assert.doesNotMatch(query, /\(rule_set\s+\(block\s+"[{}]"/);
   });
 
   it("keeps unbounded contexts leaf-rooted and the bounded pseudo-element structural", () => {
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8").replaceAll("\r\n", "\n");
 
-    expect(query).toContain('(#is? test.childOfType "block")');
-    expect(query).toContain('(#is? test.childOfType "stylesheet")');
-    expect(query).toContain('(#is? test.typeAt "parent arguments")');
-    expect(query).toContain('(#is? test.typeAt "previousNamedSibling declaration")');
-    expect(query).toContain('(pseudo_element_selector\n  "::"\n  (tag_name) @_IGNORE_');
-    expect(query.match(/test\.descendantOfNodeWithData/g).length).toBe(2);
+    assert.ok(query.includes('(#is? test.childOfType "block")'));
+    assert.ok(query.includes('(#is? test.childOfType "stylesheet")'));
+    assert.ok(query.includes('(#is? test.typeAt "parent arguments")'));
+    assert.ok(query.includes('(#is? test.typeAt "previousNamedSibling declaration")'));
+    assert.ok(query.includes('(pseudo_element_selector\n  "::"\n  (tag_name) @_IGNORE_'));
+    assert.equal(query.match(/test\.descendantOfNodeWithData/g).length, 2);
   });
 });

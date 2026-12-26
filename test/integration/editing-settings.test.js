@@ -1,11 +1,12 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("node:path");
 
 describe("css editing settings", () => {
   let editor;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
-    const pack = await lumine.packages.activatePackage(path.resolve(__dirname, ".."));
+    const pack = await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
     await pack.resourceLoadPromise;
     editor = await lumine.workspace.open();
     editor.setGrammar(lumine.grammars.grammarForScopeName("source.css"));
@@ -17,7 +18,7 @@ describe("css editing settings", () => {
 
   async function setText(text) {
     editor.setText(text);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
   }
 
   it("selects hyphenated properties as one word", async () => {
@@ -26,7 +27,7 @@ describe("css editing settings", () => {
       editor.getBuffer().positionForCharacterIndex(editor.getText().indexOf("size") + 1),
     );
     editor.selectWordsContainingCursors();
-    expect(editor.getSelectedText()).toBe("font-size");
+    assert.equal(editor.getSelectedText(), "font-size");
   });
 
   it("classifies emitted tag, class and ID scopes as selector completions", async () => {
@@ -36,13 +37,13 @@ describe("css editing settings", () => {
     await setText("article, .card, #main { color: red; }");
     for (const token of ["article", "card", "main"]) {
       const position = [0, editor.getText().indexOf(token) + 1];
-      expect(
+      assert.equal(
         provider.providerConfig.scopeDescriptorToType(
           editor.scopeDescriptorForBufferPosition(position),
         ),
-      )
-        .withContext(token)
-        .toBe("selector");
+        "selector",
+        token,
+      );
     }
   });
 
@@ -60,7 +61,7 @@ describe("css editing settings", () => {
       await setText("");
       await editor.insertText(typed);
       await editor.whenGrammarSettled();
-      expect(editor.getText()).withContext(typed).toBe(expected);
+      assert.equal(editor.getText(), expected, typed);
     }
   });
 });

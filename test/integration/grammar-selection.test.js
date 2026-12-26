@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 // A stylesheet modeline and an ordinary extension resolve to the same parser.
 
 describe("CSS grammar selection", () => {
@@ -8,14 +10,14 @@ describe("CSS grammar selection", () => {
   it("prefers the Tree-sitter grammar for a file with a modeline", () => {
     const grammar = lumine.grammars.selectGrammar("sample.css", "/* -*- mode: css -*- */\na {}\n");
 
-    expect(grammar.scopeName).toBe("source.css");
-    expect(grammar.constructor.name).toBe("TreeSitterGrammar");
+    assert.equal(grammar.scopeName, "source.css");
+    assert.equal(grammar.constructor.name, "TreeSitterGrammar");
   });
 
   it("prefers the Tree-sitter grammar for a file without one", () => {
     const grammar = lumine.grammars.selectGrammar("sample.css", "a {}\n");
 
-    expect(grammar.scopeName).toBe("source.css");
-    expect(grammar.constructor.name).toBe("TreeSitterGrammar");
+    assert.equal(grammar.scopeName, "source.css");
+    assert.equal(grammar.constructor.name, "TreeSitterGrammar");
   });
 });
